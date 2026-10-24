@@ -23,6 +23,52 @@ usage (lean-answer rules built into the persona).
 - Standalone app extras: resume the last session, `/undo` file changes, `/plan`
   read-only mode, per-message usage log, evals with an LLM judge
 
+## How the agent works (standalone app)
+
+```mermaid
+flowchart LR
+    M[Master] -->|message| R[Raphael<br/>main agent]
+    R -->|"plan (TodoWrite) if > 2 steps"| R
+    R -->|"2-5 parallel briefs"| RS[researcher x N<br/>haiku, web]
+    RS -->|"research/*.md paths"| R
+    R -->|Write / Edit| F[(files)]
+    R -->|"after any change"| V[verifier<br/>sonnet, read-only]
+    V -->|PASS / FAIL + evidence| R
+    R -->|"final answer"| M
+    R -.->|on exit, if large| C[memory-curator<br/>haiku]
+    C -.-> MEM[(memory/facts.md)]
+```
+
+- **Raphael combines the results.** Researchers write findings to files and
+  return only the paths, so nothing gets lost being passed back through the
+  main agent. Raphael reads them and writes the answer.
+- **Verification is enforced in code, not only asked for in the prompt.** In
+  evals Raphael sometimes skipped the verifier. Now, if a message used
+  Write/Edit without `Agent(verifier)`, `run_turn` sends one follow-up telling
+  it to verify. A `PreToolUse` hook also forces `run_in_background: False` on
+  every sub-agent call. Without it the CLI ran the verifier in the background,
+  and Raphael reported "done" before the verdict arrived.
+- **Effort scaling** comes from the persona. A simple fact gets no
+  sub-agents. Comparing options gets 2–4 researchers, and broad research up
+  to 5.
+- **Skill learning:** after a multi-step task passes verification, Raphael
+  offers to save the procedure as `.claude/skills/<name>/SKILL.md`. It writes
+  the file only if you say yes.
+
+Known limits: files created through Bash redirection skip the verify
+follow-up (the persona asks Raphael to use Write/Edit instead), and the eval
+judge can't see the code, so it may mark correct code-specific claims as
+"unverifiable".
+
+Design references: Anthropic's
+[multi-agent research system](https://www.anthropic.com/engineering/multi-agent-research-system)
+(orchestrator + parallel sub-agents, brief format, effort scaling, LLM-judge
+evals), [Letta](https://docs.letta.com/guides/agents/architectures/memgpt)
+(core vs archival memory, sleep-time memory agent),
+[OpenAI Agents SDK](https://pypi.org/p/openai-agents) (sessions, tracing),
+[Hermes Agent](https://hermes-agent.nousresearch.com/docs) (skills learned
+from experience), and OpenCode / Cline / Aider (plan mode, checkpoints).
+
 ## Why Raphael (strengths, trade-offs, use cases)
 
 Raphael is two layers stacked: a **roleplay persona** (identity, tone, terse
@@ -41,6 +87,9 @@ at *sustained, disciplined project work across sessions*, not casual chat.
 - **Discipline on scope.** Ayanokoji forces "files in scope" before writing
   code, and a verification gate before marking anything done. Fewer silent
   half-finished changes.
+- **Independent verification.** A separate read-only verifier checks work
+  against your original request before Raphael says "done". It never grades
+  its own work.
 - **Two invocation modes for two needs.** `/raphael` for quick cross-project
   convenience; the standalone app when you want an isolated session with its
   own tool permissions.
@@ -56,9 +105,12 @@ at *sustained, disciplined project work across sessions*, not casual chat.
 - **Ayanokoji overhead isn't worth it for trivial asks.** The intake →
   scaffold → verify flow is for multi-session projects; a one-line question
   doesn't need four files.
-- **Memory is a flat markdown file, not a knowledge base.** Fine for a
-  handful of facts and decisions; it won't scale to large structured
-  knowledge or fast lookup across hundreds of entries.
+- **Memory is markdown files, not a knowledge base.** `/raphael` splits it
+  into a small core plus per-project archive files, which keeps session
+  start cheap — but lookup is "open the right file", not search, so it
+  won't scale to hundreds of projects or fast structured queries.
+- **No guardrails yet.** The standalone app auto-accepts edits and Bash
+  without asking. Use it only on a machine and folders you trust.
 - **`/raphael` isn't isolated.** It runs inside your current Claude Code
   session and inherits its tool permissions — for a hard permission boundary,
   use the standalone app instead.
@@ -88,7 +140,7 @@ at *sustained, disciplined project work across sessions*, not casual chat.
 
 | Mode | How | Runs where | Memory |
 |---|---|---|---|
-| **`/raphael` slash command** (recommended, quick) | Install once, then type `/raphael` in any Claude Code session, in any project | Inside your current Claude Code session, reuses its tools | Global: `~/.claude/raphael/facts.md` (all projects share it) |
+| **`/raphael` slash command** (recommended, quick) | Install once, then type `/raphael` in any Claude Code session, in any project | Inside your current Claude Code session, reuses its tools | Global: `~/.claude/raphael/facts.md` core + `archive/` (all projects share it) |
 | **Standalone app** | `python -m raphael.main` from this repo | Its own dedicated SDK session, isolated tool permissions | Project-local: `memory/facts.md` (this repo only) |
 
 Pick `/raphael` for everyday convenience across every project. Pick the
@@ -102,7 +154,7 @@ Code session start (no SessionStart hook). Invoke it explicitly.
 | Command | Does |
 |---|---|
 | `/raphael` | Activate Raphael's persona for the rest of the conversation |
-| `/raphael-status` | Quick "Report." — memory fact count + this project's Ayanokoji task/blockers, no full persona takeover |
+| `/raphael-status` | Quick "Report." — core memory size vs ~8KB cap, archive files, and this project's Ayanokoji task/blockers, no full persona takeover |
 | `/raphael-off` | Drop the persona, resume normal Claude Code voice |
 | `/raphael-research` | Deep-research playbook (web, X, Reddit, YouTube transcripts, GitHub) — load before multi-source research |
 
