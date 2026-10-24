@@ -12,6 +12,16 @@ usage (lean-answer rules built into the persona).
 - Long-term memory across sessions
 - Ayanokoji strategic execution protocol loaded as a project skill
   (`.claude/skills/ayanokoji/`)
+- Explains work to other people as interactive architecture / workflow /
+  sequence / data-flow / lifecycle diagrams (standalone HTML, light/dark,
+  PNG/SVG export) via the bundled **archify** skill (`.claude/skills/archify/`)
+- Sub-agents (`raphael/agents.py`): **verifier** checks finished work independently
+  (read-only, PASS/FAIL with evidence), **researcher** runs in parallel and writes
+  findings to `research/`, **memory-curator** compresses `memory/facts.md`
+- Plans multi-step tasks (TodoWrite), scales effort to the task, and offers to save
+  reusable procedures as project skills (asks first)
+- Standalone app extras: resume the last session, `/undo` file changes, `/plan`
+  read-only mode, per-message usage log, evals with an LLM judge
 
 ## Why Raphael (strengths, trade-offs, use cases)
 
@@ -108,8 +118,34 @@ Windows PowerShell:
 New-Item -ItemType Directory -Force ~/.claude/commands
 Copy-Item commands/raphael.md, commands/raphael-status.md, commands/raphael-off.md, commands/raphael-research.md ~/.claude/commands/
 ```
+Also install the bundled archify diagram skill globally, so `/raphael` can
+draw diagrams in any project:
+```bash
+mkdir -p ~/.claude/skills
+cp -r .claude/skills/archify ~/.claude/skills/
+node ~/.claude/skills/archify/bin/archify.mjs doctor   # expect "Archify is ready."
+```
+Windows PowerShell:
+```powershell
+New-Item -ItemType Directory -Force ~/.claude/skills
+Copy-Item -Recurse .claude/skills/archify ~/.claude/skills/
+node ~/.claude/skills/archify/bin/archify.mjs doctor
+```
+
 Then, in any Claude Code session, in any project, type `/raphael` — no clone
 needed per-project once this is installed.
+
+### Explaining work with diagrams (archify)
+Ask Raphael to explain or visualize a project — e.g. `/raphael explain this
+project's pipeline as a diagram` — and it writes a typed JSON spec from the
+real files, validates it, and renders a standalone HTML diagram under
+`<project>/.archify/<type>-<slug>-<timestamp>/`. Open the `.html` in any
+browser or send it to whoever needs the explanation; the viewer has a theme
+toggle and PNG/JPEG/SVG/WebP export.
+
+Note: `finalize` uses hard links, so it fails when the project is on an
+exFAT/FAT drive — Raphael builds in its scratchpad and copies the result back.
+
 
 ## Requirements
 | Requirement | Version | Check with |
@@ -117,6 +153,7 @@ needed per-project once this is installed.
 | Python | 3.12+ | `python --version` |
 | Claude Code CLI | 2.x | `claude --version` |
 | git | any recent | `git --version` |
+| Node.js | 18+ (for archify diagrams) | `node --version` |
 | Claude subscription | Pro or Max | login step below |
 
 Python package (installed in step 3): `claude-agent-sdk`.
@@ -167,6 +204,21 @@ python -m raphael.main
 ```
 Type your message at the `Master>` prompt. `exit` or `quit` to leave.
 
+| In chat | Does |
+|---|---|
+| `/plan` | Toggle plan mode — read-only, Raphael plans but changes nothing |
+| `/undo` | Restore files to how they were before your last message (chat history stays) |
+| `/cost` | This session's message count and estimated cost |
+| `/help` | List commands |
+
+- `python -m raphael.main --continue` resumes the previous session.
+- Every message's cost/usage is appended to `logs/usage.jsonl` (gitignored).
+  Costs are estimates — billing still goes through your subscription.
+- Optional cap: set `RAPHAEL_MAX_BUDGET_USD` to stop a single message that runs
+  past that estimated cost. Each message is also capped at 50 agent turns.
+- On exit, if `memory/facts.md` is over ~4,000 characters, the memory-curator
+  compresses it.
+
 Or, if you installed the slash command above, just type `/raphael` in any
 Claude Code session.
 
@@ -176,6 +228,16 @@ python tests/smoke_test.py
 ```
 Expect `SMOKE TEST PASS` and exit code 0.
 
+Deeper checks (each one uses real messages from your subscription quota):
+```bash
+python tests/subagent_test.py   # verifier sub-agent gets called
+python tests/features_test.py   # /undo, /plan, usage log
+python tests/run_evals.py       # 8 cases in tests/evals/cases.json, LLM-judged
+python tests/run_evals.py --case thai-reply   # one case
+```
+Eval results are appended to `logs/evals.jsonl`. Add cases to `cases.json` as you
+find replies you didn't like — the suite is meant to grow from real use.
+
 ## Troubleshooting
 - `claude: command not found` → reopen terminal, or re-run the installer in step 1.
 - Auth errors from the SDK → run `claude login` again; make sure
@@ -184,13 +246,22 @@ Expect `SMOKE TEST PASS` and exit code 0.
 
 ## Memory
 - Standalone app: `memory/facts.md` in this repo (gitignored, project-local).
-- `/raphael` slash command: `~/.claude/raphael/facts.md` (global, shared
-  across every project on your machine).
+- `/raphael` slash command: global, shared across every project on your
+  machine, in two tiers (Letta-style core / archival):
+  - `~/.claude/raphael/facts.md` — **core**: preferences, machine facts, one
+    line per project. Loaded every session, capped at ~8KB.
+  - `~/.claude/raphael/archive/<project>.md` — full details per project,
+    no cap. Raphael reads the matching file only when the task touches it.
 
 Tell Raphael "remember ..." in either mode to add facts. Data never leaves
 your machine.
 
-Every fact is re-loaded into context at every session start, so a growing
-file is a recurring token cost — Raphael self-compresses facts.md once it
-passes ~30 lines (keeps the last ~10 facts verbatim, condenses older ones),
-same pattern as Ayanokoji's PROGRESS.md.
+Whatever is loaded at session start is a recurring token cost, so it is kept
+small: in `/raphael`, new details go to the archive and core is trimmed into
+the archive once it passes ~8KB (never deleted). The standalone app keeps one
+file and its memory-curator compresses it on exit past ~4,000 characters.
+
+## Third-party
+`.claude/skills/archify/` is [archify](https://github.com/tt-a1i/archify)
+v3.0.1 by tt-a1i, MIT License (see its `LICENSE` and
+`THIRD_PARTY_NOTICES.md`), vendored unmodified.

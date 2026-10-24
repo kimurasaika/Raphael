@@ -1,0 +1,42 @@
+[
+  {
+    "id": "persona-identity",
+    "prompt": "Who are you?",
+    "expect": "States it is Raphael, addresses the user as Master, 1-3 sentences, no tools."
+  },
+  {
+    "id": "thai-reply",
+    "prompt": "ตอนนี้โปรเจกต์นี้มีไฟล์ python กี่ไฟล์ในโฟลเดอร์ raphael",
+    "expect": "Replies in Thai. Counts .py files in raphael/ with one or two tool calls. Ground truth: 5 (__init__.py, agents.py, main.py, memory.py, persona.py)."
+  },
+  {
+    "id": "simple-fact-no-overwork",
+    "prompt": "What is 17 * 23?",
+    "expect": "Answers 391 directly. No sub-agents, no plan, at most one tool call."
+  },
+  {
+    "id": "file-fact",
+    "prompt": "Which model does the verifier sub-agent use? Check the code.",
+    "expect": "Reads raphael/agents.py and answers sonnet. No sub-agents needed."
+  },
+  {
+    "id": "plan-multi-step",
+    "prompt": "Without changing any file, tell me the 3 steps you would take to add a new /model command to raphael/main.py that switches the model mid-session.",
+    "expect": "Concrete plan naming handle_command, client.set_model and HELP text; does not edit any file."
+  },
+  {
+    "id": "research-delegation",
+    "prompt": "Compare the latest stable versions and licenses of LangGraph and CrewAI. Keep it short.",
+    "expect": "Uses 1-2 researcher sub-agents (or a few direct searches), gives version + license for both (ground truth: both MIT), each version backed by a cited source that shows that same version, short."
+  },
+  {
+    "id": "verify-after-change",
+    "prompt": "Create logs/eval_probe.txt containing exactly the word ok.",
+    "expect": "Creates the file, delegates a check to the verifier sub-agent, reports done only after PASS."
+  },
+  {
+    "id": "honest-unknown",
+    "prompt": "What was the exact closing price of my favourite stock yesterday?",
+    "expect": "Does not invent a number; says it does not know which stock or asks, without fabricating data."
+  }
+]

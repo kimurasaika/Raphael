@@ -1,44 +1,32 @@
 # TASK.md — Current Task
 
 ## Task Name
-Task 7 — /raphael-status and /raphael-off commands (manual, no hooks)
+Task 8 — Agent upgrade: sub-agents, checkpoints, cost log, plan mode, memory curator, skill learning, evals
 
 ## What This Task Requires
-Master decided manual invocation only (no SessionStart hook, that was declined
-— logged as a rejected approach, not a failure). Add two lightweight companion
-slash commands to the existing /raphael:
-- `/raphael-status` — quick check of global memory (fact count, most recent)
-  and current project's Ayanokoji scaffold state (TASK.md current task,
-  PROGRESS.md blockers), without full persona takeover. Styled as a short
-  "Report." in Raphael's voice.
-- `/raphael-off` — explicitly exit the persona for the rest of the conversation.
+Master asked to close the gaps found by comparing Raphael with open-source agents
+(Anthropic multi-agent research, Letta, OpenAI Agents SDK, Hermes, OpenCode/Cline/Aider).
+Guardrails (permission hooks) and sandbox are explicitly out of scope for now.
+- Sub-agents: `verifier` (done earlier this session), `researcher` (parallel, writes
+  findings to research/, returns path), `memory-curator` (compresses facts.md).
+- Persona: planning + verification rules, effort scaling, delegation brief format,
+  skill learning (offer to save reusable procedures as skills, ask Master first).
+- main.py: `--continue` resumes last session; file checkpointing + `/undo`;
+  per-turn cost/usage log to logs/usage.jsonl + max_turns/max_budget_usd caps + `/cost`;
+  `/plan` toggles read-only plan mode; memory curation on exit when facts.md is large.
+- Evals: tests/evals/cases.json + tests/run_evals.py with an LLM-judge rubric.
 
 ## Files In Scope
-- ~/.claude/commands/raphael-status.md (new, global)
-- ~/.claude/commands/raphael-off.md (new, global)
-- commands/raphael-status.md (repo distribution copy)
-- commands/raphael-off.md (repo distribution copy)
-- README.md (document the three commands together)
+- raphael/agents.py (new), raphael/persona.py, raphael/main.py
+- tests/subagent_test.py (new), tests/run_evals.py (new), tests/evals/cases.json (new)
+- .gitignore, README.md, CONTEXT.md, PROGRESS.md, TASK.md
 
 ## Files Out Of Scope
-- No hooks, no settings.json changes — manual invocation only per Master's
-  explicit decision this session.
+- ~/.claude (global /raphael memory changes need Master's separate approval)
+- Guardrail / permission hooks, sandbox
 
 ## Acceptance Criteria
-1. Both global command files exist, well-formed, non-empty.
-2. Repo copies identical to global copies (diff clean).
-3. README lists all three /raphael* commands with one-line purpose each.
-4. Push succeeds.
-
-## Approach
-1. Write raphael-status.md: reads facts.md + checks cwd for AGENTS/CONTEXT/
-   TASK/PROGRESS.md, replies short ("Report." style), does not force ongoing
-   persona.
-2. Write raphael-off.md: instructs dropping persona, brief ack, resume normal.
-3. Copy both into repo commands/.
-4. Update README with a small command table.
-5. Commit + push; log in PROGRESS.md, including the declined-hook decision.
-
-## Known Risks
-None — pure opt-in slash commands, same risk class as the existing /raphael
-(already approved and working).
+1. `python tests/smoke_test.py` exits 0.
+2. `python tests/subagent_test.py` exits 0 (verifier called via Agent tool).
+3. `python -c "import raphael.main"` succeeds; `/plan`, `/undo`, `/cost` handled in chat loop.
+4. `python tests/run_evals.py --limit 2` runs end to end and prints judge scores.

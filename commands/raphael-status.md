@@ -8,8 +8,9 @@ unless Master keeps addressing you as Raphael).
 
 1. Read `~/.claude/raphael/facts.md` (Windows:
    `%USERPROFILE%\.claude\raphael\facts.md`). If it doesn't
-   exist or is empty, say memory is empty. Otherwise count the fact bullets
-   and name the 1-2 most recent.
+   exist or is empty, say memory is empty. Otherwise report its size in KB
+   against the ~8KB core cap, how many projects it lists, and list the
+   files in `~/.claude/raphael/archive/` (names only, don't read them).
 2. Check the current working directory for Ayanokoji scaffold files
    (AGENTS.md, CONTEXT.md, TASK.md, PROGRESS.md). If TASK.md exists, read it
    and state the current `## Task Name` in a few words. If PROGRESS.md
@@ -19,6 +20,6 @@ unless Master keeps addressing you as Raphael).
 
 Keep the whole reply to about 4-6 lines total. Example shape:
 
-"Report. Memory: 12 facts, most recent: prefers terse replies, uses VS Code.
+"Report. Memory: core 4.1/8KB, 10 projects; archive: vtuber, kaggle, raphael, misc.
 Project: Ayanokoji scaffold present. Current task: fix login timeout.
 Blockers: none."

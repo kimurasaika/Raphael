@@ -20,6 +20,8 @@
 
 | Task 7 — /raphael-status + /raphael-off manual commands | Created both global command files + repo copies, diff-verified identical. README updated with command table + install steps for all three commands. Pushed faddffc to origin/main. | ~/.claude/commands/raphael-status.md, ~/.claude/commands/raphael-off.md (outside repo), commands/raphael-status.md, commands/raphael-off.md, README.md |
 
+| Task 8 — Agent upgrade (sub-agents, /undo, /plan, /cost, --continue, memory curator, skill learning, evals) | smoke_test, subagent_test, features_test all PASS. Evals: run 1 3/8 → run 2 6/8 after fixes (verify nudge, foreground hook, judge style/ground truth) → accuracy rules fixed research-delegation (PASS on rerun). plan-multi-step still FAIL: plan now names handle_command/set_model/HELP, but the judge cannot see the code and marks line-number specifics "unverifiable" — judge limitation, not yet fixed. Not committed (git "dubious ownership" on E:). | raphael/agents.py, raphael/persona.py, raphael/main.py, tests/subagent_test.py, tests/features_test.py, tests/run_evals.py, tests/evals/cases.json, .gitignore, README.md, CONTEXT.md, TASK.md |
+
 ## Failed Attempts
 - Attempted: SessionStart hook to auto-activate Raphael on every Claude Code
   session start (write ~/.claude/hooks/raphael-session-start.sh + register in
@@ -29,7 +31,16 @@
   an explicit order). Never repeat without an explicit, unambiguous
   instruction to proceed. Resolution: Master confirmed manual invocation is
   preferred; built /raphael-status and /raphael-off instead (Task 7).
-None yet.
+- Attempted (Task 8): verifier enforced by persona rule only. Result: evals
+  showed Raphael skipping it on single-file changes. Resolution: run_turn sends
+  a one-time verify nudge when Write/Edit was used without Agent(verifier).
+- Attempted (Task 8): `AgentDefinition(background=False)`. Result: no effect —
+  the CLI still ran the verifier in the background whenever the Agent call
+  omitted `run_in_background`, so Raphael replied "verification running" before
+  the verdict. Resolution: PreToolUse hook on Agent|Task forces
+  `run_in_background: False` (confirmed 2/2 runs report after PASS).
+- Known gap: files created via Bash redirection are not detected by the verify
+  nudge; the persona asks for Write/Edit instead.
 
 ## Current Blockers
 No current blockers. (Task 1 config-leak observation resolved in Task 2 via
