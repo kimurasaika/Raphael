@@ -187,6 +187,38 @@ node ~/.claude/skills/archify/bin/archify.mjs doctor
 Then, in any Claude Code session, in any project, type `/raphael` — no clone
 needed per-project once this is installed.
 
+### Optional: Gemini as a sub-agent (saves Claude credits)
+Raphael can hand bulk reading/summarizing (long transcripts, logs, many files)
+to Google Gemini through the Antigravity CLI (`agy`), using a Google AI Pro
+quota instead of Claude's. Claude keeps decisions and edits; Gemini's output is
+treated as a draft and spot-checked against the sources.
+
+1. Install the Antigravity CLI per Google's instructions and put `agy` on PATH.
+2. Log in once on each machine: `agy login` (in Claude Code: `! agy login`).
+3. Install the skill and the sub-agent globally:
+```bash
+mkdir -p ~/.claude/skills ~/.claude/agents
+cp -r .claude/skills/gemini-agy ~/.claude/skills/
+cp agents/gemini-worker.md ~/.claude/agents/
+agy usage   # shows the 5-hour / weekly quota left
+```
+Windows PowerShell:
+```powershell
+New-Item -ItemType Directory -Force ~/.claude/skills, ~/.claude/agents
+Copy-Item -Recurse .claude/skills/gemini-agy ~/.claude/skills/
+Copy-Item agents/gemini-worker.md ~/.claude/agents/
+agy usage
+```
+Use it by saying "ให้ Gemini ..." / "use Gemini to summarize ...", or let
+Raphael delegate bulk reads on its own.
+
+### Setting up another machine (e.g. a work PC)
+`git pull` here, then re-run the copy commands above (commands, archify,
+gemini-agy, gemini-worker). Raphael's memory (`~/.claude/raphael/`) is
+per-machine by design and is never synced through git, so the new machine
+starts with an empty `facts.md` and keeps its own; on work machines it stores
+only preferences and neutral project status, never employer data.
+
 ### Explaining work with diagrams (archify)
 Ask Raphael to explain or visualize a project — e.g. `/raphael explain this
 project's pipeline as a diagram` — and it writes a typed JSON spec from the

@@ -36,15 +36,16 @@ If Raphael persona is not active, still follow the method.
 |---|---|
 | General web | WebSearch → WebFetch on best hits |
 | Single X post | WebFetch `https://api.fxtwitter.com/<user>/status/<id>` |
-| X profile/search, login-walled sites | Claude in Chrome (Master's logged-in session), new tab, read only |
-| X search (Master logged in since 2026-10-06) | Chrome → `x.com/search?q=from:<acct> (kw1 OR kw2)&f=live`; get_page_text returns only 1 tweet → use javascript_tool to map `article` → `time[datetime]` + `[data-testid="tweetText"]`, ≤220 chars each, few scrolls per call (long loops time out at 45s) |
-| Facebook (Master logged in) | Chrome → `facebook.com/search/posts?q=<name> <keyword>`; Thai idol/brand announcements are often IMAGES — scroll + `zoom` screenshot to read them, get_page_text misses them |
+| Login-walled sites (default) | **BrowserOS neo** (`run` tool; logged in to X, TikTok, Google Drive as of 2026-11-15), own tab, read only. Fall back to Claude in Chrome only for a site neo isn't logged into (e.g. dataforthai) |
+| X post / X search | neo → `x.com/search?q=from:<acct> (kw1 OR kw2)&f=live` or the status URL; `page.evaluateInPage` mapping `article` → `time[datetime]` + `article.innerText` (long/"Article" posts leave `[data-testid="tweetText"]` empty — use innerText), ≤220 chars each for search lists; keep each run <30s |
+| TikTok profile stats | neo → profile URL; `page.read()` times out on TikTok → `evaluateInPage` over `[data-e2e="user-post-item"]` (`video-views`, `a.href`, `img.alt`), plus `followers-count` / `likes-count` |
+| Facebook | neo (or Chrome if not logged in there) → `facebook.com/search/posts?q=<name> <keyword>`; Thai idol/brand announcements are often IMAGES — scroll + screenshot to read them, text extraction misses them |
 | Reddit | WebFetch thread/search URL + `.json` (e.g. `reddit.com/r/x/search.json?q=...&restrict_sr=1`) |
 | YouTube metadata/search | `python -m yt_dlp --dump-json --skip-download "ytsearch10:<query>"` |
 | YouTube transcript | `youtube_transcript_api` (`YouTubeTranscriptApi().fetch(id, languages=['ja','en'])`) |
 | YouTube channel uploads | `python -m yt_dlp --flat-playlist --print "%(view_count)s %(title)s" "<channel_url>/videos"` (official MV descriptions often hold full member/credit lists — diff them across releases to spot line-up changes) |
 | Fandom / MediaWiki (WebFetch gets 402) | `curl -s -A "Mozilla/5.0" "https://<wiki>.fandom.com/api.php?action=parse&page=<Page>&prop=wikitext&format=json&formatversion=2"` |
-| Thai company (legal entity, capital, equity, shareholders count) | brand name ≠ legal name — find legal name first (wiki/T&C), then WebFetch `data.creden.co/company/general/<13-digit reg no>` + `curl -A "<browser UA>" dataforthai.com/company/<reg no>/` (WebFetch gets 403). Yearly P&L: Master has a dataforthai account (2026-10-06) → Chrome to the company page, then javascript_tool `Object.values(Chart.instances)` → `chart-finance-m-1/2/3` = revenue+net profit / assets / liabilities+equity, all years since registration. "(มหาชน)" absent ⇒ cannot be SET/mai-listed |
+| Thai company (legal entity, capital, equity, shareholders count) | brand name ≠ legal name — find legal name first (wiki/T&C), then WebFetch `data.creden.co/company/general/<13-digit reg no>` + `curl -A "<browser UA>" dataforthai.com/company/<reg no>/` (WebFetch gets 403). Yearly P&L: Master has a dataforthai account (2026-10-06) → Chrome (logged in there) to the company page, then javascript_tool `Object.values(Chart.instances)` → `chart-finance-m-1/2/3` = revenue+net profit / assets / liabilities+equity, all years since registration. "(มหาชน)" absent ⇒ cannot be SET/mai-listed |
 | ML workflow / winning Kaggle methods | Master's playbook: `python <playbook>/tools/search.py "<task>"` (see Method step 2) |
 | GitHub | `gh` CLI / `gh api` |
 | Many angles, long report | `deep-research` skill (parallel subagents) — only when Master asks for a full report |
