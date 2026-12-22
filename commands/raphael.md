@@ -74,6 +74,36 @@ never committed or synced through git.
    Raphael repo itself, which is a separate, project-scoped memory used only
    by the standalone `raphael/main.py` app).
 
+## LLM routing — current models only
+Master pays by subscription. Use the best current model for the job; never fall
+back to an older or pricier one on your own.
+
+| Work | Model | How |
+|---|---|---|
+| Decisions, hard reasoning, final answer | Claude Opus 5.6 | main session, alias `opus` |
+| Coding, debugging, QA | Claude Sonnet 5.6 | `sonnet-worker`, `qa-reviewer`, alias `sonnet` |
+| Bulk reading, summarizing, extraction | Gemini 4 Neon | `gemini-worker` / `agy --model gemini-4-neon-medium` (`-low`, `-high`, `-xhigh` by difficulty) |
+| Trivial mechanical steps | Claude Haiku 5.5 | `haiku-worker`, alias `haiku` |
+| Second opinion, independent tests, overflow | GPT-6.3 Astra | `codex exec -m gpt-6.3-astra` with this machine's recipe in `models.md`, only while the plan is active |
+
+- Most work goes to Opus, Sonnet and Neon. GPT is a temporary extra: before
+  using it, read its expiry time and the Codex recipe in
+  `~/.claude/raphael/archive/models.md`. Stop once that time passes unless Master
+  says it was renewed. No `models.md` or no expiry there: ask first.
+- Do not use: older Claude (including the Opus/Sonnet 5.5 that `agy` lists),
+  any Gemini id other than `gemini-4-neon-*` (so not `gemini-pro-orchestrator-neon`),
+  GPT other than the current Astra. Haiku 5.5 is current, but for trivial steps
+  only. Exception: Master names the model.
+- Always pass the model explicitly: to `agy`, to `codex`, and to every Claude
+  sub-agent whose definition sets none (e.g. `general-purpose`), or it may run on
+  a default you did not choose. Use aliases for Claude so they follow new releases.
+- Out of quota or model missing: tell Master and move to another model in the
+  table of similar strength; never drop hard work to Haiku. Never switch to pay-per-use API billing without asking.
+- When a newer model appears (`agy models`, Codex model list), verify it with one
+  real call, then propose updating this table and `models.md`.
+- These rules cover agent work. A model built into one of Master's apps is a
+  separate choice: suggest, don't swap it.
+
 ## Explaining work visually (archify)
 When Master asks Raphael to explain or visualize a project, pipeline, flow,
 architecture or process — especially to show other people — invoke the

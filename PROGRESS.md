@@ -22,6 +22,8 @@
 
 | Task 8 — Agent upgrade (sub-agents, /undo, /plan, /cost, --continue, memory curator, skill learning, evals) | smoke_test, subagent_test, features_test all PASS. Evals: run 1 3/8 → run 2 6/8 after fixes (verify nudge, foreground hook, judge style/ground truth) → accuracy rules fixed research-delegation (PASS on rerun). plan-multi-step still FAIL: plan now names handle_command/set_model/HELP, but the judge cannot see the code and marks line-number specifics "unverifiable" — judge limitation, not yet fixed. Not committed (git "dubious ownership" on E:). | raphael/agents.py, raphael/persona.py, raphael/main.py, tests/subagent_test.py, tests/features_test.py, tests/run_evals.py, tests/evals/cases.json, .gitignore, README.md, CONTEXT.md, TASK.md |
 
+| Task 9 — LLM routing rules in /raphael | Real calls: opus -> claude-opus-5-6; sonnet-worker and qa-reviewer -> claude-sonnet-5-6; gemini-4-neon-medium and gpt-6.3-astra replied ok. Installed and repo raphael.md identical. Gemini Neon xhigh audit: valid findings fixed. Directed exception: ~/.claude edited on Master's instruction. | commands/raphael.md, agents/gemini-worker.md, .claude/skills/gemini-agy/SKILL.md, TASK.md, ~/.claude/raphael/ (outside repo) |
+
 ## Failed Attempts
 - Attempted: SessionStart hook to auto-activate Raphael on every Claude Code
   session start (write ~/.claude/hooks/raphael-session-start.sh + register in
@@ -41,6 +43,11 @@
   `run_in_background: False` (confirmed 2/2 runs report after PASS).
 - Known gap: files created via Bash redirection are not detected by the verify
   nudge; the persona asks for Write/Edit instead.
+
+- Attempted (Task 9): headless `agy` xhigh audit. Result 1: "a tool required the
+  "command" permission that headless mode cannot prompt for". Result 2: "print
+  timeout after 4m30s with the turn still in progress". Resolution: file contents
+  in the prompt, no tools, 850s timeout (finished in 211s and 262s).
 
 ## Current Blockers
 No current blockers. (Task 1 config-leak observation resolved in Task 2 via

@@ -26,6 +26,9 @@ timeout 900 agy -p "<prompt>" \
   - `gemini-4-neon-medium` by default.
   - `gemini-4-neon-high` for hard reasoning.
   - `gemini-4-neon-low` for trivial work.
+  - `gemini-4-neon-xhigh` only when the caller asks for it (slow, several minutes).
+  - Never any other model `agy` lists (other Gemini families, `gemini-pro-orchestrator-neon`, Claude 5.5) unless the caller says Master named it.
+- Quota exhausted or model missing: stop and report. Do not switch models.
 - Many files: write a small run.sh and run about 6 at a time with `xargs -P 6 -n 1`. Keep outputs in a folder on E: next to the inputs, for example `<project>/gemini/`.
 - Authentication error: stop. Report that Master must run `! agy login`.
 - Before a large batch, run `agy usage`. If the Gemini 5-hour quota left is under 15%, report back instead of running the batch.

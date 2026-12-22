@@ -20,7 +20,9 @@ timeout 900 agy -p "<prompt>" \
 - `--mode plan` keeps it read-only. Also say in the prompt: "ห้ามแก้ไขหรือสร้างไฟล์ใดๆ ตอบในคำตอบเท่านั้น".
 - It reads files in the working directory itself, so give it file names, not file contents. Use `--add-dir` for other folders.
 - Other flags: `--output-format json`, `--json-schema <file|json>`, `--effort`.
-- Models: `agy models`. Defaults: `gemini-4-neon-medium` for summaries. Use `-high` for hard reasoning, `-low` for trivial work. Claude Opus/Sonnet 5.5 are also listed and use Master's Google quota.
+- Models: `agy models`. Defaults: `gemini-4-neon-medium` for summaries. Use `-high` for hard reasoning, `-low` for trivial work. Use `gemini-4-neon-*` only: do not pick the other Gemini families, `gemini-pro-orchestrator-neon`, or the older Claude Opus/Sonnet 5.5 also listed there, unless Master names one.
+- `gemini-4-neon-xhigh` is for audits and the hardest reasoning. It is slow (about 4 minutes for a 14 KB prompt): give it the full timeout, run it in the background, and split big jobs.
+- `no output produced — a tool required the "command" permission`: Neon tried to run a shell command. Do not skip permissions. For small inputs, put the numbered file contents in the prompt and say "ห้ามเรียกใช้เครื่องมือใดๆ" (prompt under about 30 KB on Windows).
 - Parallel: about 6 at once is fine, e.g. `xargs -P 6 -n 1 ./run.sh < todo.txt`. Run long batches with run_in_background.
 
 ## Rules
