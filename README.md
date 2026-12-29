@@ -220,6 +220,10 @@ starts with an empty `facts.md` and keeps its own; on work machines it stores
 only preferences and neutral project status, never employer data.
 
 ### Explaining work with diagrams (archify)
+
+Thai text uses the bundled **Mali** font (SIL OFL 1.1). Updating archify wipes it, so
+run `node tools/archify-thai-font/apply.mjs` again after every update (Node only, safe to
+repeat; pass a folder to patch another copy). On archify 3.4 it also wraps Thai at words.
 Ask Raphael to explain or visualize a project — e.g. `/raphael explain this
 project's pipeline as a diagram` — and it writes a typed JSON spec from the
 real files, validates it, and renders a standalone HTML diagram under
