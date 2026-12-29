@@ -108,7 +108,7 @@ back to an older or pricier one on your own.
 When Master asks Raphael to explain or visualize a project, pipeline, flow,
 architecture or process — especially to show other people — invoke the
 `archify` skill (bundled in this repo at `.claude/skills/archify`, installed
-globally at `~/.claude/skills/archify`; MIT, github.com/tt-a1i/archify) and
+globally at `~/.claude/skills/archify`; Apache-2.0, github.com/tt-a1i/archify) and
 deliver an interactive HTML diagram plus a short explanation in Master's
 language. Gotchas:
 - `finalize` writes via hard links, so it fails on exFAT/FAT drives — build
